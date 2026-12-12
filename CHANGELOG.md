@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.13.1
+
+- The heat balance sensors no longer claim the "energy" device class, which Home
+  Assistant reserves for counters that only go up. Their detail attributes are
+  shown live but no longer stored in the database every minute.
+
 ## 1.13.0
 
 - **Heat balance (optional).** Set a total heat power sensor (the district

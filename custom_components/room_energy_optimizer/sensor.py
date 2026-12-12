@@ -407,10 +407,15 @@ class HeatBalanceSensor(OptimizerEntity, SensorEntity):
     measured consumers; what none of them explains is the unaccounted rest.
     """
 
+    # No device class: "energy" is reserved for counters that only go up, and
+    # this value follows a window that moves along.
     _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
-    _attr_device_class = SensorDeviceClass.ENERGY
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_suggested_display_precision = 1
+    # Shown live, but not worth storing once a minute.
+    _unrecorded_attributes = frozenset(
+        {"breakdown", "part_coverage_hours", "entities", "reduced_coverage"}
+    )
 
     _ICONS = {
         "total": "mdi:fire-circle",
