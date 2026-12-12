@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
-from homeassistant.const import UnitOfArea, UnitOfPower
+from homeassistant.const import UnitOfArea, UnitOfEnergy, UnitOfPower
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.util import dt as dt_util
 
@@ -79,6 +79,14 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         if room_loop_positions(room.slug, runtime.loop_stops):
             entities.append(ExperimentalCascadePowerSensor(runtime, room))
     entities.append(TotalPowerSensor(runtime))
+    if runtime.heat_balance is not None:
+        parts = ["total", "radiators"]
+        if runtime.heat_hot_water_entity:
+            parts.append("hot_water")
+        if runtime.heat_other_entities:
+            parts.append("other")
+        parts.append("unaccounted")
+        entities.extend(HeatBalanceSensor(runtime, part) for part in parts)
     async_add_entities(entities)
 
 
@@ -388,22 +396,77 @@ class TotalPowerSensor(OptimizerEntity, SensorEntity):
 
     @property
     def native_value(self):
-        values = []
-        global_system_type = self.runtime.entry.options.get(CONF_SYSTEM_TYPE, SYSTEM_ONE_PIPE)
-        for room in self.runtime.rooms:
-            climate = self.hass.states.get(room.climate_entity)
-            flow = self.hass.states.get(self.runtime.entry.options[CONF_FLOW_TEMPERATURE])
-            valve = self.runtime.valves[room.slug]
-            try:
-                value = estimated_power(
-                    room.rated_power_w,
-                    valve,
-                    float(flow.state),
-                    float(climate.attributes["current_temperature"]),
-                    room_one_pipe(room, global_system_type),
-                )
-            except (AttributeError, KeyError, TypeError, ValueError):
-                value = None
-            if value is not None:
-                values.append(value)
-        return round(sum(values)) if values else None
+        value = self.runtime.radiator_power()
+        return None if value is None else round(value)
+
+
+class HeatBalanceSensor(OptimizerEntity, SensorEntity):
+    """One part of the heat balance, in kWh over the rolling last 24 hours.
+
+    The metered total is explained by the radiator estimate, hot water and other
+    measured consumers; what none of them explains is the unaccounted rest.
+    """
+
+    _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
+    _attr_device_class = SensorDeviceClass.ENERGY
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 1
+
+    _ICONS = {
+        "total": "mdi:fire-circle",
+        "radiators": "mdi:radiator",
+        "hot_water": "mdi:water-boiler",
+        "other": "mdi:fan",
+        "unaccounted": "mdi:help-circle-outline",
+    }
+
+    def __init__(self, runtime, part: str) -> None:
+        super().__init__(runtime, f"heat_balance_{part}")
+        self._part = part
+        self._attr_translation_key = f"heat_balance_{part}"
+        self._attr_icon = self._ICONS[part]
+
+    def _summary(self) -> dict:
+        names = {}
+        for entity_id in self.runtime.heat_other_entities:
+            state = self.hass.states.get(entity_id)
+            if state is not None and state.name:
+                names[entity_id] = state.name
+        return self.runtime.heat_balance.summary(dt_util.utcnow().timestamp(), names)
+
+    @property
+    def native_value(self):
+        summary = self._summary()
+        if not summary["ready"]:
+            return None
+        return summary[self._part]
+
+    @property
+    def extra_state_attributes(self):
+        summary = self._summary()
+        common = {"coverage_hours": summary["coverage_hours"], "window_hours": 24}
+        if self._part == "unaccounted":
+            return {
+                **common,
+                "share_percent": summary["share_percent"],
+                "average_w": summary["average_w"],
+                "estimate_exceeds_meter": summary["estimate_exceeds_meter"],
+                "estimate_excess_kwh": summary["estimate_excess_kwh"],
+                "total_kwh": summary["total"],
+                "radiators_kwh": summary["radiators"],
+                "hot_water_kwh": summary["hot_water"],
+                "other_kwh": summary["other"],
+                "unaccounted_kwh": summary["unaccounted"],
+                "breakdown": summary["breakdown"],
+                "reduced_coverage": summary["reduced_coverage"],
+                "part_coverage_hours": summary["part_coverage_hours"],
+            }
+        if self._part == "other":
+            return {
+                **common,
+                "entities": summary["other_entities"],
+                "reduced_coverage": "other" in summary["reduced_coverage"],
+            }
+        if self._part == "total":
+            return common
+        return {**common, "reduced_coverage": self._part in summary["reduced_coverage"]}

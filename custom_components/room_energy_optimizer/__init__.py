@@ -29,6 +29,9 @@ from .const import (
     CONF_ALERT_NOTIFY_ENTITY,
     CONF_ALERT_OBSERVATION_MINUTES,
     CONF_FLOW_TEMPERATURE,
+    CONF_HEAT_HOT_WATER_POWER,
+    CONF_HEAT_OTHER_POWER,
+    CONF_HEAT_TOTAL_POWER,
     CONF_LOOP_DROP_PER_STATION,
     CONF_LOOP_ORDER,
     CONF_OUTDOOR_TEMPERATURE,
@@ -70,6 +73,14 @@ from .const import (
     SYSTEM_ONE_PIPE,
     VERSION,
 )
+from .heat_balance import (
+    PART_HOT_WATER,
+    PART_RADIATORS,
+    PART_TOTAL,
+    HeatBalance,
+    power_in_watts,
+    signature,
+)
 from .model import (
     DemandBaseline,
     DemandDay,
@@ -84,6 +95,7 @@ from .model import (
     confirm_status,
     contact_open,
     demand_sample,
+    estimated_power,
     evaluate_external_heat,
     learn_demand_baseline,
     parse_loop_order,
@@ -155,6 +167,16 @@ class RuntimeData:
         self.contact_open: dict[str, bool] = {room.slug: False for room in self.rooms}
         self._stove_active: dict[str, bool] = {room.slug: False for room in self.rooms}
         self.listeners: list[Any] = []
+        # Heat balance (optional): only exists when a total heat power sensor is set.
+        options = entry.options
+        self.heat_total_entity: str = options.get(CONF_HEAT_TOTAL_POWER) or ""
+        self.heat_hot_water_entity: str = options.get(CONF_HEAT_HOT_WATER_POWER) or ""
+        self.heat_other_entities: list[str] = list(options.get(CONF_HEAT_OTHER_POWER) or [])
+        self.heat_balance: HeatBalance | None = None
+        if self.heat_total_entity:
+            self.heat_balance = HeatBalance(
+                self.heat_other_entities, hot_water=bool(self.heat_hot_water_entity)
+            )
         # Registry id of the hub device the room devices link to.
         self.hub_device_id: str | None = None
         self._last_sample: datetime | None = None
@@ -194,6 +216,10 @@ class RuntimeData:
         for slug, values in (stored.get("setpoints") or {}).items():
             if slug in self._setpoints:
                 self._setpoints[slug].restore(values)
+        if self.heat_balance is not None:
+            self.heat_balance.restore(
+                stored.get("heat_balance"), self._heat_signature(), dt_util.utcnow().timestamp()
+            )
         backfill_until = dt_util.utcnow()
         await self.async_update()
         self._unsub = async_track_time_interval(
@@ -235,6 +261,48 @@ class RuntimeData:
         except (TypeError, ValueError):
             return None
         return wind_speed_ms(value, state.attributes.get("unit_of_measurement"))
+
+    def _heat_signature(self) -> str:
+        return signature(
+            self.heat_total_entity, self.heat_hot_water_entity, self.heat_other_entities
+        )
+
+    def radiator_power(self) -> float | None:
+        """Sum of the rooms' estimated radiator output in W (None without any estimate)."""
+        values = []
+        global_system_type = self.entry.options.get(CONF_SYSTEM_TYPE, SYSTEM_ONE_PIPE)
+        flow = self._flow_temperature()
+        for room in self.rooms:
+            climate = self.hass.states.get(room.climate_entity)
+            try:
+                value = estimated_power(
+                    room.rated_power_w,
+                    self.valves.get(room.slug),
+                    flow,
+                    float(climate.attributes["current_temperature"]),
+                    room_one_pipe(room, global_system_type),
+                )
+            except (AttributeError, KeyError, TypeError, ValueError):
+                value = None
+            if value is not None:
+                values.append(value)
+        return sum(values) if values else None
+
+    def _sample_heat_balance(self, now_ts: float) -> None:
+        balance = self.heat_balance
+        if balance is None:
+            return
+        states = self.hass.states
+        readings: dict[str, float | None] = {
+            PART_TOTAL: power_in_watts(states.get(self.heat_total_entity)),
+            PART_RADIATORS: self.radiator_power(),
+        }
+        if self.heat_hot_water_entity:
+            readings[PART_HOT_WATER] = power_in_watts(states.get(self.heat_hot_water_entity))
+        for entity in self.heat_other_entities:
+            readings[f"other:{entity}"] = power_in_watts(states.get(entity))
+        balance.add_sample(now_ts, readings)
+        balance.prune(now_ts)
 
     def _flow_temperature(self) -> float | None:
         entity_id = self.entry.options.get(CONF_FLOW_TEMPERATURE)
@@ -420,6 +488,7 @@ class RuntimeData:
             self.demand_views[room.slug] = self._evaluate_demand(room, now)
             await self._check_radiator_alert(room, state, current, now)
         self._last_sample = now
+        self._sample_heat_balance(now_ts)
         self._store.async_delay_save(self._data_to_save, 300)
         for listener in list(self.listeners):
             listener()
@@ -684,7 +753,13 @@ class RuntimeData:
         return models
 
     def _data_to_save(self) -> dict[str, Any]:
+        heat_balance = (
+            {}
+            if self.heat_balance is None
+            else {"heat_balance": self.heat_balance.to_dict(self._heat_signature())}
+        )
         return {
+            **heat_balance,
             "alert_enabled": self.alert_enabled,
             "alert_minutes": self.alert_minutes,
             "heat_demand_model_version": HEAT_DEMAND_MODEL_VERSION,

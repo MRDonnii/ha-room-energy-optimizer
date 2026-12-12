@@ -20,6 +20,9 @@ from .const import (
     CONF_ALERT_LANGUAGE,
     CONF_ALERT_NOTIFY_ENTITY,
     CONF_FLOW_TEMPERATURE,
+    CONF_HEAT_HOT_WATER_POWER,
+    CONF_HEAT_OTHER_POWER,
+    CONF_HEAT_TOTAL_POWER,
     CONF_LOOP_DROP_PER_STATION,
     CONF_LOOP_ORDER,
     CONF_MONTHLY_COST,
@@ -63,6 +66,24 @@ def _settings_schema(defaults: dict[str, Any]) -> vol.Schema:
                 CONF_MONTHLY_COST_BASELINE,
                 default=defaults.get(CONF_MONTHLY_COST_BASELINE, ""),
             ): str,
+            vol.Optional(
+                CONF_HEAT_TOTAL_POWER,
+                description={"suggested_value": defaults.get(CONF_HEAT_TOTAL_POWER)},
+            ): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="sensor")
+            ),
+            vol.Optional(
+                CONF_HEAT_HOT_WATER_POWER,
+                description={"suggested_value": defaults.get(CONF_HEAT_HOT_WATER_POWER)},
+            ): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="sensor")
+            ),
+            vol.Optional(
+                CONF_HEAT_OTHER_POWER,
+                description={"suggested_value": defaults.get(CONF_HEAT_OTHER_POWER)},
+            ): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="sensor", multiple=True)
+            ),
             vol.Optional(
                 CONF_LOOP_ORDER, default=defaults.get(CONF_LOOP_ORDER, "")
             ): selector.TextSelector(selector.TextSelectorConfig(multiline=True)),

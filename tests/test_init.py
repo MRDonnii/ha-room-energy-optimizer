@@ -251,8 +251,14 @@ async def test_room_devices_link_to_the_hub(hass: HomeAssistant) -> None:
     set_climate(hass, 0)
     entry = await setup_entry(hass)
     registry = dr.async_get(hass)
-    hub = registry.async_get_device(identifiers={(DOMAIN, entry.entry_id)})
-    room = registry.async_get_device(identifiers={(DOMAIN, f"{entry.entry_id}_kontor")})
+    # Newer Home Assistant deprecates async_get_device (identifiers are per config entry).
+    lookup = getattr(registry, "async_get_device_by_identifier", None)
+    if lookup is not None:
+        hub = lookup((DOMAIN, entry.entry_id), entry.entry_id)
+        room = lookup((DOMAIN, f"{entry.entry_id}_kontor"), entry.entry_id)
+    else:
+        hub = registry.async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+        room = registry.async_get_device(identifiers={(DOMAIN, f"{entry.entry_id}_kontor")})
     assert hub is not None
     assert room.via_device_id == hub.id
 

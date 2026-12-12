@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.13.0
+
+- **Heat balance (optional).** Set a total heat power sensor (the district
+  heating meter, W or kW) and, if you like, a hot water power sensor and other
+  measured consumers, and the totals device gets sensors in kWh over the
+  rolling last 24 hours: heat balance total, radiators (the sum of the room
+  estimates), hot water, other measured and unaccounted (total minus the
+  rest, with `share_percent`, `average_w`, `coverage_hours` and a `breakdown`
+  attribute). Power is integrated into hourly buckets that are saved with the
+  other runtime data. Gaps over five minutes are skipped, a missing total skips
+  the interval for every part, and if the estimate exceeds the meter over 24
+  hours unaccounted is 0 with `estimate_exceeds_meter` set. The sensors are
+  unknown until one hour of data exists. With none of the new options set,
+  nothing changes. Danish and English names.
+- The total estimated heat demand is now calculated in one place that the heat
+  balance shares; its value is unchanged.
+
 ## 1.12.4
 
 - **Uses Better Thermostat's own learning pause.** Better Thermostat 2.0 can

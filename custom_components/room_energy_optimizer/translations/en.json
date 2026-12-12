@@ -16,14 +16,20 @@
           "loop_order": "One-pipe loop order (optional)",
           "loop_drop_per_station_c": "Assumed drop per loop stop (experimental)",
           "alert_notify_entity": "Radiator alert recipient (optional)",
-          "alert_language": "Notification language"
+          "alert_language": "Notification language",
+          "heat_total_power_entity": "Total heat power sensor (optional)",
+          "heat_hot_water_power_entity": "Hot water power sensor (optional)",
+          "heat_other_power_entities": "Other measured heat consumers (optional)"
         },
         "data_description": {
           "outdoor_temperature_entity": "Enables the weather-normalised heat demand status per room: the last 48 hours of estimated radiator energy per degree of room/outdoor difference, compared with the room's own days.",
           "wind_speed_entity": "Lets the heat demand status learn how much wind raises each room's heat demand. Used only when a room's history shows a clear wind effect.",
           "loop_order": "One stop per line, in physical flow order: a label on its own, or `label|room_slug` to link a stop to a configured room (its slug is the room name, lowercased with spaces as underscores). A room with more than one radiator on the loop gets one line per radiator, same slug. Feeds the diagnostic \"experimental cascade\" sensors only - a room's own Heating system field above is what actually changes its main estimate.",
           "loop_drop_per_station_c": "Unvalidated assumption used only by the diagnostic \"experimental cascade\" sensors - nothing in this integration measures the real per-radiator drop.",
-          "alert_notify_entity": "Choose a notify entity. Alerts remain off until you turn on the integration's Radiator stress notifications switch."
+          "alert_notify_entity": "Choose a notify entity. Alerts remain off until you turn on the integration's Radiator stress notifications switch.",
+          "heat_total_power_entity": "The district heating meter's power sensor (W or kW). Turns on the heat balance: the last 24 hours of metered heat compared with the radiator estimate, hot water and other measured consumers, and the rest that none of them explains.",
+          "heat_hot_water_power_entity": "Power sensor (W or kW) for the heat used for hot water. Only used for the heat balance.",
+          "heat_other_power_entities": "Power sensors (W or kW) of other measured heat consumers, for example a ventilation afterheat coil. Only used for the heat balance."
         }
       },
       "add_room": {
@@ -76,14 +82,20 @@
           "loop_order": "One-pipe loop order (optional)",
           "loop_drop_per_station_c": "Assumed drop per loop stop (experimental)",
           "alert_notify_entity": "Radiator alert recipient (optional)",
-          "alert_language": "Notification language"
+          "alert_language": "Notification language",
+          "heat_total_power_entity": "Total heat power sensor (optional)",
+          "heat_hot_water_power_entity": "Hot water power sensor (optional)",
+          "heat_other_power_entities": "Other measured heat consumers (optional)"
         },
         "data_description": {
           "outdoor_temperature_entity": "Enables the weather-normalised heat demand status per room: the last 48 hours of estimated radiator energy per degree of room/outdoor difference, compared with the room's own days.",
           "wind_speed_entity": "Lets the heat demand status learn how much wind raises each room's heat demand. Used only when a room's history shows a clear wind effect.",
           "loop_order": "One stop per line, in physical flow order: a label on its own, or `label|room_slug` to link a stop to a configured room (its slug is the room name, lowercased with spaces as underscores). A room with more than one radiator on the loop gets one line per radiator, same slug. Feeds the diagnostic \"experimental cascade\" sensors only - a room's own Heating system field above is what actually changes its main estimate.",
           "loop_drop_per_station_c": "Unvalidated assumption used only by the diagnostic \"experimental cascade\" sensors - nothing in this integration measures the real per-radiator drop.",
-          "alert_notify_entity": "Choose a notify entity. Alerts remain off until you turn on the integration's Radiator stress notifications switch."
+          "alert_notify_entity": "Choose a notify entity. Alerts remain off until you turn on the integration's Radiator stress notifications switch.",
+          "heat_total_power_entity": "The district heating meter's power sensor (W or kW). Turns on the heat balance: the last 24 hours of metered heat compared with the radiator estimate, hot water and other measured consumers, and the rest that none of them explains.",
+          "heat_hot_water_power_entity": "Power sensor (W or kW) for the heat used for hot water. Only used for the heat balance.",
+          "heat_other_power_entities": "Power sensors (W or kW) of other measured heat consumers, for example a ventilation afterheat coil. Only used for the heat balance."
         }
       },
       "manage_rooms": {
@@ -187,10 +199,14 @@
   },
   "entity": {
     "number": {
-      "radiator_alert_observation_time": {"name": "Radiator alert observation time"}
+      "radiator_alert_observation_time": {
+        "name": "Radiator alert observation time"
+      }
     },
     "switch": {
-      "radiator_stress_notifications": {"name": "Radiator stress notifications"}
+      "radiator_stress_notifications": {
+        "name": "Radiator stress notifications"
+      }
     },
     "sensor": {
       "heat_demand_status": {
@@ -199,6 +215,21 @@
           "normal": "Normal",
           "deviating": "Outside normal range"
         }
+      },
+      "heat_balance_total": {
+        "name": "Heat balance total"
+      },
+      "heat_balance_radiators": {
+        "name": "Heat balance radiators"
+      },
+      "heat_balance_hot_water": {
+        "name": "Heat balance hot water"
+      },
+      "heat_balance_other": {
+        "name": "Heat balance other measured"
+      },
+      "heat_balance_unaccounted": {
+        "name": "Heat balance unaccounted"
       }
     }
   }

@@ -16,14 +16,20 @@
           "loop_order": "Rækkefølge i 1-strengs-slyngen (valgfri)",
           "loop_drop_per_station_c": "Antaget temperaturfald pr. station (eksperimentel)",
           "alert_notify_entity": "Modtager af radiatoradvarsler (valgfri)",
-          "alert_language": "Sprog for notifikationer"
+          "alert_language": "Sprog for notifikationer",
+          "heat_total_power_entity": "Samlet varmeeffekt-sensor (valgfri)",
+          "heat_hot_water_power_entity": "Varmtvands-effekt-sensor (valgfri)",
+          "heat_other_power_entities": "Andre målte varmeforbrugere (valgfri)"
         },
         "data_description": {
           "outdoor_temperature_entity": "Slår varmebehovsstatus til for hvert rum: de seneste 48 timers estimerede radiatorenergi pr. grads forskel mellem inde og ude, sammenlignet med rummets egne døgn.",
           "wind_speed_entity": "Lader varmebehovsstatus lære, hvor meget vind øger det enkelte rums varmebehov. Bruges kun, når rummets historik viser en tydelig vindeffekt.",
           "loop_order": "Én station pr. linje, i fysisk gennemløbsrækkefølge: enten et navn alene, eller \"navn|rum_slug\" for at knytte stationen til et konfigureret rum (slug'en er rumnavnet med små bogstaver og understreger i stedet for mellemrum). Et rum med flere radiatorer i slyngen får én linje pr. radiator med samme slug. Bruges kun af de diagnostiske \"eksperimentel kaskade\"-sensorer - det er rummets eget felt \"Varmeanlæg, undtagelse\" ovenfor der reelt ændrer hovedberegningen.",
           "loop_drop_per_station_c": "Ukalibreret antagelse der kun bruges af de diagnostiske \"eksperimentel kaskade\"-sensorer - intet i integrationen måler det reelle temperaturfald pr. radiator.",
-          "alert_notify_entity": "Vælg en notify-entitet. Beskeder er slået fra, indtil integrationens kontakt Radiatoradvarsler tændes."
+          "alert_notify_entity": "Vælg en notify-entitet. Beskeder er slået fra, indtil integrationens kontakt Radiatoradvarsler tændes.",
+          "heat_total_power_entity": "Fjernvarmemålerens effekt-sensor (W eller kW). Slår varmeregnskabet til: de seneste 24 timers målte varme sammenlignet med radiatorernes skøn, varmt vand og andre målte forbrugere, og den rest som ingen af dem forklarer.",
+          "heat_hot_water_power_entity": "Effekt-sensor (W eller kW) for den varme, der bruges til varmt vand. Bruges kun i varmeregnskabet.",
+          "heat_other_power_entities": "Effekt-sensorer (W eller kW) for andre målte varmeforbrugere, fx et eftervarmeelement i ventilationen. Bruges kun i varmeregnskabet."
         }
       },
       "add_room": {
@@ -76,14 +82,20 @@
           "loop_order": "Rækkefølge i 1-strengs-slyngen (valgfri)",
           "loop_drop_per_station_c": "Antaget temperaturfald pr. station (eksperimentel)",
           "alert_notify_entity": "Modtager af radiatoradvarsler (valgfri)",
-          "alert_language": "Sprog for notifikationer"
+          "alert_language": "Sprog for notifikationer",
+          "heat_total_power_entity": "Samlet varmeeffekt-sensor (valgfri)",
+          "heat_hot_water_power_entity": "Varmtvands-effekt-sensor (valgfri)",
+          "heat_other_power_entities": "Andre målte varmeforbrugere (valgfri)"
         },
         "data_description": {
           "outdoor_temperature_entity": "Slår varmebehovsstatus til for hvert rum: de seneste 48 timers estimerede radiatorenergi pr. grads forskel mellem inde og ude, sammenlignet med rummets egne døgn.",
           "wind_speed_entity": "Lader varmebehovsstatus lære, hvor meget vind øger det enkelte rums varmebehov. Bruges kun, når rummets historik viser en tydelig vindeffekt.",
           "loop_order": "Én station pr. linje, i fysisk gennemløbsrækkefølge: enten et navn alene, eller \"navn|rum_slug\" for at knytte stationen til et konfigureret rum (slug'en er rumnavnet med små bogstaver og understreger i stedet for mellemrum). Et rum med flere radiatorer i slyngen får én linje pr. radiator med samme slug. Bruges kun af de diagnostiske \"eksperimentel kaskade\"-sensorer - det er rummets eget felt \"Varmeanlæg, undtagelse\" ovenfor der reelt ændrer hovedberegningen.",
           "loop_drop_per_station_c": "Ukalibreret antagelse der kun bruges af de diagnostiske \"eksperimentel kaskade\"-sensorer - intet i integrationen måler det reelle temperaturfald pr. radiator.",
-          "alert_notify_entity": "Vælg en notify-entitet. Beskeder er slået fra, indtil integrationens kontakt Radiatoradvarsler tændes."
+          "alert_notify_entity": "Vælg en notify-entitet. Beskeder er slået fra, indtil integrationens kontakt Radiatoradvarsler tændes.",
+          "heat_total_power_entity": "Fjernvarmemålerens effekt-sensor (W eller kW). Slår varmeregnskabet til: de seneste 24 timers målte varme sammenlignet med radiatorernes skøn, varmt vand og andre målte forbrugere, og den rest som ingen af dem forklarer.",
+          "heat_hot_water_power_entity": "Effekt-sensor (W eller kW) for den varme, der bruges til varmt vand. Bruges kun i varmeregnskabet.",
+          "heat_other_power_entities": "Effekt-sensorer (W eller kW) for andre målte varmeforbrugere, fx et eftervarmeelement i ventilationen. Bruges kun i varmeregnskabet."
         }
       },
       "manage_rooms": {
@@ -187,10 +199,14 @@
   },
   "entity": {
     "number": {
-      "radiator_alert_observation_time": {"name": "Observationstid for radiatoradvarsler"}
+      "radiator_alert_observation_time": {
+        "name": "Observationstid for radiatoradvarsler"
+      }
     },
     "switch": {
-      "radiator_stress_notifications": {"name": "Radiatoradvarsler"}
+      "radiator_stress_notifications": {
+        "name": "Radiatoradvarsler"
+      }
     },
     "sensor": {
       "heat_demand_status": {
@@ -199,6 +215,21 @@
           "normal": "Normalt",
           "deviating": "Uden for normalen"
         }
+      },
+      "heat_balance_total": {
+        "name": "Varmeregnskab i alt"
+      },
+      "heat_balance_radiators": {
+        "name": "Varmeregnskab radiatorer"
+      },
+      "heat_balance_hot_water": {
+        "name": "Varmeregnskab varmt vand"
+      },
+      "heat_balance_other": {
+        "name": "Varmeregnskab andet målt"
+      },
+      "heat_balance_unaccounted": {
+        "name": "Varmeregnskab ikke gjort rede for"
       }
     }
   }

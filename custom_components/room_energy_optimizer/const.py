@@ -2,7 +2,7 @@
 
 DOMAIN = "room_energy_optimizer"
 PLATFORMS = ["sensor", "binary_sensor", "switch", "number"]
-VERSION = "1.12.4"
+VERSION = "1.13.0"
 
 CONF_SYSTEM_TYPE = "system_type"
 CONF_FLOW_TEMPERATURE = "flow_temperature_entity"
@@ -97,3 +97,12 @@ HEAT_DEMAND_MIN_SPREAD_RATED_FRACTION = 0.05
 # exit band this long before it clears), so a single odd day or evening never raises it.
 HEAT_DEMAND_CONFIRM_DEVIATING_HOURS = 12.0
 HEAT_DEMAND_CONFIRM_NORMAL_HOURS = 3.0
+
+# Heat balance (optional): district-heating meter power vs. the radiator estimate,
+# hot water and other measured consumers, as energy over the rolling last 24 hours.
+CONF_HEAT_TOTAL_POWER = "heat_total_power_entity"
+CONF_HEAT_HOT_WATER_POWER = "heat_hot_water_power_entity"
+CONF_HEAT_OTHER_POWER = "heat_other_power_entities"
+HEAT_BALANCE_WINDOW_HOURS = 24
+HEAT_BALANCE_MAX_GAP_SECONDS = 300
+HEAT_BALANCE_MIN_HOURS = 1.0

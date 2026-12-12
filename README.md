@@ -137,6 +137,36 @@ power/area value. The numbers are estimates from valve opening, flow
 temperature and rated radiator output, not heat-meter readings; they are best
 used to compare a room with itself over time.
 
+## Heat balance (optional)
+
+The radiator estimate rarely accounts for all the heat the house buys. Set a
+**total heat power sensor** (the district heating meter's power, in W or kW) in
+the configuration to see where the rest goes. Optionally add a **hot water
+power sensor** and a list of **other measured consumers** (for example a
+ventilation afterheat coil), also in W or kW. With nothing set, none of this is
+created.
+
+These sensors are added to the totals device, all in kWh over the rolling last
+24 hours:
+
+- **Heat balance total**: the metered heat.
+- **Heat balance radiators**: the sum of the room estimates above, the same
+  number as the total estimated heat demand.
+- **Heat balance hot water** and **Heat balance other measured** (with kWh per
+  entity as an attribute), when configured.
+- **Heat balance unaccounted**: total minus the other parts. Attributes give
+  `share_percent` of the total, `average_w`, `coverage_hours` and the full
+  `breakdown`, so a card can draw the whole bill from this one sensor.
+
+Power is integrated into hourly buckets that are saved with the other
+runtime data (a restart loses at most a few minutes). Gaps of more than five
+minutes between samples are not counted, and an interval without a total is
+skipped for every part. If a part is missing while the total is present, the
+total still counts and the attribute `reduced_coverage` says so. The sensors
+are unknown until one hour of data exists. Energies, not momentary powers, are
+compared: if the estimate plus the other parts exceeds the meter over 24
+hours, unaccounted is 0 and `estimate_exceeds_meter` is true.
+
 ## Better Thermostat, external heat and opening contacts
 
 The Better Thermostat extension is explicitly optional and disabled by default
